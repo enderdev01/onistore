@@ -2,7 +2,7 @@
 
 Tienda online de figuras, manga, Blu-ray y merch de anime. Mobile-first, panel admin con base de datos, checkout por WhatsApp + Yape/Plin.
 
-Stack: **Next.js 16** (App Router) · **React 19** · **Tailwind v4** · **Prisma 6** · **SQLite** (dev) → **Postgres** (prod) · **Zustand** (carrito) · **jose** (sesión admin).
+Stack: **Next.js 16** (App Router) · **React 19** · **Tailwind v4** · **Prisma 6** · **Cloudflare Workers** (vinext) · **D1** (datos) · **R2** (fotos) · **Zustand** (carrito) · **jose** (sesión admin).
 
 ---
 
@@ -12,8 +12,9 @@ Requiere **Node 24**.
 
 ```bash
 npm install
+cp .env.example .env   # y cambia AUTH_SECRET
 npm run placeholders   # genera imágenes placeholder de marca
-npm run db:push        # crea la base de datos SQLite
+npm run db:migrate     # crea la base de datos local (D1)
 npm run db:seed        # carga categorías, productos demo, banners y admin
 npm run dev            # http://localhost:3000
 ```
@@ -21,10 +22,23 @@ npm run dev            # http://localhost:3000
 ### Comandos útiles
 | Comando | Qué hace |
 |---|---|
-| `npm run db:seed` | Carga datos de ejemplo |
-| `npm run db:reset` | Borra y recarga la BD limpia |
-| `npm run db:studio` | Explorador visual de la BD (Prisma Studio) |
+| `npm run db:seed` | Borra la BD **local** y carga datos de ejemplo |
+| `npm run db:migrate` | Aplica `migrations/` a la BD local |
+| `npm run db:migrate:prod` | Aplica `migrations/` a la BD real |
+| `npm run import:catalog -- archivo.csv` | Importa un CSV/XLSX (sin `--commit` solo revisa) |
 | `npm run build` | Build de producción |
+
+Los scripts usan la BD local. El importador y los géneros escriben en la real si defines
+`CLOUDFLARE_D1_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`.
+
+### Cambiar el esquema
+Edita `prisma/schema.prisma` y genera el SQL comparándolo con la versión anterior:
+
+```bash
+git show HEAD:prisma/schema.prisma > /tmp/antes.prisma
+npx prisma migrate diff --from-schema-datamodel /tmp/antes.prisma \
+  --to-schema-datamodel prisma/schema.prisma --script > migrations/0002_cambio.sql
+```
 
 ---
 
@@ -42,8 +56,6 @@ Gestiona: **productos** (con subida de imágenes), **pedidos** (estados + compro
 ## ⚙️ Configuración (`.env`)
 
 ```
-DATABASE_URL="postgresql://postgres.ifrfvffrxmcnjlmhectr:...@aws-0-us-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true"
-DIRECT_URL="postgresql://postgres:...@db.ifrfvffrxmcnjlmhectr.supabase.co:5432/postgres"
 AUTH_SECRET="..."                   # secreto de sesión (cambiar en prod)
 NEXT_PUBLIC_WHATSAPP="51993109998"  # WhatsApp del negocio (intl, sin +)
 NEXT_PUBLIC_YAPE_NUMBER="993109998"
@@ -64,14 +76,14 @@ ADMIN_EMAIL / ADMIN_PASSWORD
 
 ---
 
-## 🌐 Deploy a producción (Vercel + Supabase)
+## 🌐 Deploy a producción (Cloudflare)
 
-1. **Base de datos**: crea un proyecto Supabase.
-2. En Vercel configura `DATABASE_URL` con el connection pooler y `DIRECT_URL` con la conexión directa.
-3. Configura también `AUTH_SECRET`, `NEXT_PUBLIC_WHATSAPP`, `NEXT_PUBLIC_YAPE_NUMBER` y `NEXT_PUBLIC_YAPE_NAME`.
-4. Ejecuta `npx prisma db push && npx prisma db seed` contra la BD nueva.
-5. **Imágenes**: en Vercel el disco es de solo lectura. Cambia `src/app/api/upload/route.ts`
-   para usar `@vercel/blob` (`put`) en vez de escribir en `/public/uploads`. El resto del flujo no cambia.
+Cada push a `main` compila y publica el Worker `onistore` (Workers Builds). A mano: `npm run deploy`.
+
+- **Datos:** D1 `onistore-db`. Si hay migraciones nuevas, ejecuta antes `npm run db:migrate:prod`.
+- **Fotos y comprobantes:** bucket R2 `onistore-uploads`, servidos en `/media/<archivo>`.
+- **Secreto:** `AUTH_SECRET`, en el Worker (Settings → Variables and Secrets). Sin él, el panel no deja entrar.
+- **Datos públicos** (`NEXT_PUBLIC_*`): se leen al compilar (Settings → Build). Si faltan, se usan los valores por defecto del código.
 
 ---
 

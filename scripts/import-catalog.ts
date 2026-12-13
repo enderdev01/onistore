@@ -8,13 +8,11 @@
  *           condition,description,seoTitle,seoDescription,imageName,
  *           featured,isNew,isChancadito,isPreorder,isSoldOut
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import * as XLSX from "xlsx";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "../prisma/client";
 import { slugify, CONDITIONS } from "../src/lib/utils";
-
-const prisma = new PrismaClient();
 
 const FILE = process.argv[2];
 const COMMIT = process.argv.includes("--commit");
@@ -35,7 +33,7 @@ async function main() {
     console.error("Uso: tsx scripts/import-catalog.ts <archivo.csv|xlsx> [--commit]");
     process.exit(1);
   }
-  const wb = XLSX.readFile(path.resolve(FILE));
+  const wb = XLSX.read(readFileSync(path.resolve(FILE)));
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json<Row>(sheet, { defval: "" });
   // normaliza claves a lowercase

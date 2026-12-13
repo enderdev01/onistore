@@ -1,7 +1,6 @@
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
 import { prisma } from "./prisma";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 
 export type Availability = "instock" | "preorder";
 export type CatalogParams = {
@@ -20,6 +19,18 @@ export type CatalogParams = {
   page?: number;
   perPage?: number;
 };
+
+/**
+ * `contains` para búsquedas de texto. SQLite ignora mayúsculas solo en ASCII: con
+ * tildes o ñ se prueban también las variantes ("ángel" encuentra "Ángel").
+ */
+export function matches<F extends string>(fields: readonly F[], term: string) {
+  const lower = term.toLowerCase();
+  const variants = /[^\x00-\x7f]/.test(term)
+    ? [...new Set([term, lower, term.toUpperCase(), lower.charAt(0).toUpperCase() + lower.slice(1)])]
+    : [term];
+  return fields.flatMap((field) => variants.map((v) => ({ [field]: { contains: v } }) as Record<F, { contains: string }>));
+}
 
 export function effectivePriceCents(p: { priceCents: number; discountCents: number | null }) {
   return p.discountCents ?? p.priceCents;
@@ -57,12 +68,7 @@ export async function getCatalog(params: CatalogParams) {
     const tokens = params.q.trim().split(/\s+/).filter(Boolean);
     for (const t of tokens)
       and.push({
-        OR: [
-          { name: { contains: t } },
-          { anime: { contains: t } },
-          { brand: { contains: t } },
-          { description: { contains: t } },
-        ],
+        OR: matches(["name", "anime", "brand", "description"], t),
       });
   }
   if (and.length) where.AND = and;
@@ -85,8 +91,7 @@ export async function getCatalog(params: CatalogParams) {
 
   const [items, total] = await Promise.all([
     prisma.product.findMany({
-      relationLoadStrategy: "join",
-      where,
+        where,
       orderBy,
       include: { images: { orderBy: { order: "asc" }, take: 1 }, category: true },
       skip: (page - 1) * perPage,
@@ -102,7 +107,6 @@ export async function getCatalog(params: CatalogParams) {
 // lo llaman por separado; así solo se golpea la DB una vez por render.
 export const getProductBySlug = cache(async (slug: string) => {
   return prisma.product.findUnique({
-    relationLoadStrategy: "join",
     where: { slug },
     include: {
       images: { orderBy: { order: "asc" } },
@@ -116,52 +120,33 @@ export const getProductBySlug = cache(async (slug: string) => {
 
 export async function getRelated(categoryId: string, excludeId: string, take = 6) {
   return prisma.product.findMany({
-    relationLoadStrategy: "join",
     where: { categoryId, active: true, id: { not: excludeId } },
     include: { images: { take: 1, orderBy: { order: "asc" } }, category: true },
     take,
   });
 }
 
-// Data de referencia casi-estática (categorías/tags/géneros no se editan desde el
-// admin, solo por seed). Se cachea fuerte para no golpear la DB remota en cada
-// request. El header consume getCategories en TODAS las páginas.
-export const getCategories = unstable_cache(
-  () => prisma.category.findMany({ orderBy: { order: "asc" } }),
-  ["categories"],
-  { tags: ["categories"], revalidate: 3600 },
-);
+// Data de referencia que varias partes de una misma página piden a la vez (el
+// header usa getCategories en todas): cache() la lee una sola vez por request.
+export const getCategories = cache(() => prisma.category.findMany({ orderBy: { order: "asc" } }));
 
-export const getTags = unstable_cache(
-  () => prisma.tag.findMany({ orderBy: { name: "asc" } }),
-  ["tags"],
-  { tags: ["tags"], revalidate: 3600 },
-);
+export const getTags = cache(() => prisma.tag.findMany({ orderBy: { name: "asc" } }));
 
-export const getGenres = unstable_cache(
-  () => prisma.genre.findMany({ orderBy: [{ kind: "asc" }, { order: "asc" }] }),
-  ["genres"],
-  { tags: ["genres"], revalidate: 3600 },
-);
+export const getGenres = cache(() => prisma.genre.findMany({ orderBy: [{ kind: "asc" }, { order: "asc" }] }));
 
 // Marcas/fabricantes presentes en el catálogo (distinct), para el filtro.
-export const getBrands = unstable_cache(
-  async () => {
-    const rows = await prisma.product.findMany({
-      where: { active: true, brand: { not: null } },
-      select: { brand: true },
-      distinct: ["brand"],
-      orderBy: { brand: "asc" },
-    });
-    return rows.map((r) => r.brand!).filter(Boolean);
-  },
-  ["brands"],
-  { tags: ["brands"], revalidate: 3600 },
-);
+export const getBrands = cache(async () => {
+  const rows = await prisma.product.findMany({
+    where: { active: true, brand: { not: null } },
+    select: { brand: true },
+    distinct: ["brand"],
+    orderBy: { brand: "asc" },
+  });
+  return rows.map((r) => r.brand!).filter(Boolean);
+});
 
 export async function getFeatured(take = 8) {
   const featured = await prisma.product.findMany({
-    relationLoadStrategy: "join",
     where: { active: true, featured: true },
     include: { images: { take: 1, orderBy: { order: "asc" } }, category: true },
     take,
@@ -173,7 +158,6 @@ export async function getFeatured(take = 8) {
   // destacados reales, esos toman prioridad y el relleno desaparece solo.
   const need = take - featured.length;
   const pool = await prisma.product.findMany({
-    relationLoadStrategy: "join",
     where: { active: true, featured: false, id: { notIn: featured.map((p) => p.id) } },
     include: { images: { take: 1, orderBy: { order: "asc" } }, category: true },
     take: 100,
@@ -187,7 +171,6 @@ export async function getFeatured(take = 8) {
 
 export async function getLatest(take = 10) {
   return prisma.product.findMany({
-    relationLoadStrategy: "join",
     where: { active: true },
     include: { images: { take: 1, orderBy: { order: "asc" } }, category: true },
     orderBy: { createdAt: "desc" },
@@ -198,7 +181,6 @@ export async function getLatest(take = 10) {
 export async function getChancaditos(take = 8) {
   // Zona Chancaditos: solo outlet (items con detalle).
   return prisma.product.findMany({
-    relationLoadStrategy: "join",
     where: { active: true, isChancadito: true },
     include: { images: { take: 1, orderBy: { order: "asc" } }, category: true },
     take,
@@ -210,15 +192,10 @@ export async function searchProducts(q: string, take = 6) {
   const tokens = q.trim().split(/\s+/).filter(Boolean);
   if (!tokens.length) return [];
   return prisma.product.findMany({
-    relationLoadStrategy: "join",
     where: {
       active: true,
       AND: tokens.map((t) => ({
-        OR: [
-          { name: { contains: t, mode: "insensitive" } },
-          { anime: { contains: t, mode: "insensitive" } },
-          { brand: { contains: t, mode: "insensitive" } },
-        ],
+        OR: matches(["name", "anime", "brand"], t),
       })),
     },
     include: { images: { take: 1, orderBy: { order: "asc" } } },
@@ -236,10 +213,9 @@ export async function getProductSuggestions(q: string, excludeId?: string) {
   if (!tokens.length) return [];
 
   const candidates = await prisma.product.findMany({
-    relationLoadStrategy: "join",
     where: {
       id: excludeId ? { not: excludeId } : undefined,
-      OR: tokens.flatMap((t) => [{ name: { contains: t } }, { anime: { contains: t } }]),
+      OR: tokens.flatMap((t) => matches(["name", "anime"], t)),
     },
     include: {
       images: { orderBy: { order: "asc" } },
@@ -279,13 +255,7 @@ export async function getProductSuggestions(q: string, excludeId?: string) {
   }));
 }
 
-// Banners sí se editan desde el admin → cache con tag "banners" que se invalida
-// en saveBanner/deleteBanner via revalidateTag (revalidatePath NO invalida unstable_cache).
-export const getBanners = unstable_cache(
-  () => prisma.banner.findMany({ where: { active: true }, orderBy: { order: "asc" } }),
-  ["banners"],
-  { tags: ["banners"], revalidate: 300 },
-);
+export const getBanners = cache(() => prisma.banner.findMany({ where: { active: true }, orderBy: { order: "asc" } }));
 
 export type CatalogItem = Awaited<ReturnType<typeof getCatalog>>["items"][number];
 export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProductBySlug>>>;

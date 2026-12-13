@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { Photo } from "@/components/photo";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -62,10 +62,9 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
           return (
             <div key={s.id} className="relative min-w-full" aria-hidden={idx !== i}>
               <div className="relative aspect-[16/9] max-h-[560px] w-full sm:aspect-[16/7] lg:aspect-[16/6]">
-                <Image
+                <Photo
                   src={s.imageUrl}
                   alt={s.title}
-                  fill
                   priority={idx === 0}
                   // Precarga la siguiente para transición suave
                   loading={idx <= 1 ? "eager" : "lazy"}

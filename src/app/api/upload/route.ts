@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
-import { put } from "@vercel/blob";
+import { env } from "cloudflare:workers";
 import { prisma } from "@/lib/prisma";
-
-export const runtime = "nodejs";
 
 const MAX = 6 * 1024 * 1024; // 6MB
 const OK = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
-// Almacenamiento en Vercel Blob (el filesystem de Vercel es de solo lectura).
-// Requiere BLOB_READ_WRITE_TOKEN (se provisiona al crear el Blob store).
+// Se guarda en el bucket R2 (binding UPLOADS) y se sirve desde /media/<archivo>.
 export async function POST(req: Request) {
   const form = await req.formData();
   const file = form.get("file");
@@ -26,14 +22,13 @@ export async function POST(req: Request) {
   }
 
   const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-  const filename = `uploads/${randomUUID()}.${ext}`;
+  const filename = `${crypto.randomUUID()}.${ext}`;
+  const url = `/media/${filename}`;
 
-  let url: string;
   try {
-    const blob = await put(filename, file, { access: "public", contentType: file.type });
-    url = blob.url;
+    await env.UPLOADS.put(filename, file, { httpMetadata: { contentType: file.type } });
   } catch (e) {
-    console.error("[upload] blob put failed", e);
+    console.error("[upload] R2 put failed", e);
     return NextResponse.json({ error: "No se pudo subir la imagen. Revisa la configuración de almacenamiento." }, { status: 500 });
   }
 

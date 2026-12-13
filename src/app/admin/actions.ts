@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { createSession, destroySession, getSession } from "@/lib/auth";
@@ -72,7 +72,6 @@ export async function createTag(name: string) {
     create: { slug, name: clean },
     select: { id: true, name: true },
   });
-  revalidateTag("tags", "max");
   return tag;
 }
 
@@ -305,7 +304,6 @@ async function normalizeBannerOrders() {
 }
 
 function revalidateBanners() {
-  revalidateTag("banners", "max");
   revalidatePath("/admin/banners");
   revalidatePath("/");
 }

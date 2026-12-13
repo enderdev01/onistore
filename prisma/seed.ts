@@ -1,12 +1,11 @@
-import { PrismaClient } from "@prisma/client";
+import { prisma, remote } from "./client";
 import bcrypt from "bcryptjs";
 import { GENRES } from "./seed-genres";
-
-const prisma = new PrismaClient();
 
 const ph = (n: number) => `/placeholders/p${((n - 1) % 6) + 1}.svg`;
 
 async function main() {
+  if (remote) throw new Error("El seed borra todos los datos: solo se usa en local.");
   console.log("🌱 Seeding ONISTORE...");
 
   // Limpieza

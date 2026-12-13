@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { Photo } from "@/components/photo";
 import { Plus, Minus, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Store } from "lucide-react";
 import { useCart } from "@/lib/cart-store";
 import { formatPrice } from "@/lib/utils";
@@ -51,7 +51,7 @@ export default function CarritoPage() {
               <li key={it.id} className="grid grid-cols-[1fr_auto] items-center gap-3 p-4 sm:grid-cols-[1fr_auto_auto] sm:gap-4">
                 <div className="flex items-center gap-3">
                   <Link href={`/producto/${it.slug}`} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border border-oni-line bg-oni-surface">
-                    <Image src={it.image ?? "/placeholders/p1.svg"} alt={it.name} fill unoptimized={(it.image ?? "").endsWith(".svg")} sizes="64px" className="object-contain p-1" />
+                    <Photo src={it.image ?? "/placeholders/p1.svg"} alt={it.name} unoptimized={(it.image ?? "").endsWith(".svg")} sizes="64px" className="object-contain p-1" />
                   </Link>
                   <div className="min-w-0">
                     <Link href={`/producto/${it.slug}`} className="line-clamp-2 text-sm font-medium text-oni-bone hover:text-oni-red-soft">{it.name}</Link>

@@ -3,26 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "prisma generate && next build",
-    "start": "next start",
+    "dev": "vite dev --port 3000",
+    "build": "prisma generate && vite build",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint",
+    "deploy": "prisma generate && cf deploy",
     "placeholders": "node scripts/gen-placeholders.mjs",
-    "db:push": "prisma db push",
+    "db:migrate": "cf d1 migrations apply 13855ff0-5683-4572-b565-aa8a861f2c44 --dir migrations --local",
+    "db:migrate:prod": "cf d1 migrations apply 13855ff0-5683-4572-b565-aa8a861f2c44 --dir migrations",
     "db:seed": "tsx prisma/seed.ts",
-    "db:add-cd": "tsx scripts/add-cd-category.ts",
     "db:seed:genres": "tsx prisma/seed-genres.ts",
-    "db:migrate:sqlite": "tsx scripts/migrate-sqlite-to-postgres.ts",
-    "import:catalog": "tsx scripts/import-catalog.ts",
-    "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
-  },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "import:catalog": "tsx scripts/import-catalog.ts"
   },
   "dependencies": {
+    "@prisma/adapter-d1": "^6.19.3",
     "@prisma/client": "^6.19.3",
-    "@vercel/blob": "^2.5.0",
+    "@vinext/cloudflare": "^1.5.1",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "exceljs": "^4.4.0",
@@ -30,24 +26,33 @@
     "lucide-react": "^1.18.0",
     "next": "16.2.9",
     "prisma": "^6.19.3",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "^19.3.1",
     "tailwind-merge": "^3.6.0",
+    "vinext": "^1.4.8",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.3",
+    "@prisma/adapter-libsql": "^6.19.3",
     "@tailwindcss/postcss": "^4",
     "@types/bcryptjs": "^2.4.6",
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-rsc": "^0.5.41",
+    "cf": "^1.1.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.9",
     "jimp": "^1.6.1",
     "tailwindcss": "^4",
     "tsx": "^4.22.4",
     "typescript": "^5",
+    "vite": "^8.3.0",
     "xlsx": "^0.18.5"
-  }
+  },
+  "type": "module"
 }

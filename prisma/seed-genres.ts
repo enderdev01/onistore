@@ -1,6 +1,4 @@
-import { PrismaClient } from "@prisma/client";
-
-const prisma = new PrismaClient();
+import { prisma } from "./client";
 
 // Demografías + géneros de manga/anime. Idempotente (upsert por slug).
 export const GENRES: { slug: string; name: string; kind: "DEMOGRAFIA" | "GENERO" }[] = [

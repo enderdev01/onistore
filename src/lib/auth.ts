@@ -1,9 +1,13 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
-const secret = new TextEncoder().encode(
-  process.env.AUTH_SECRET || "onistore-dev-secret-cambiar"
-);
+// Sin AUTH_SECRET no hay sesiones: una clave por defecto en un repo público
+// permitiría a cualquiera fabricarse una sesión de admin.
+function secret() {
+  const value = process.env.AUTH_SECRET;
+  if (!value) throw new Error("Falta AUTH_SECRET");
+  return new TextEncoder().encode(value);
+}
 const COOKIE = "oni_session";
 
 export type Session = { uid: string; email: string; name: string };
@@ -13,7 +17,7 @@ export async function createSession(payload: Session) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(secret);
+    .sign(secret());
   const jar = await cookies();
   jar.set(COOKIE, token, {
     httpOnly: true,
@@ -29,7 +33,7 @@ export async function getSession(): Promise<Session | null> {
   const token = jar.get(COOKIE)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secret);
+    const { payload } = await jwtVerify(token, secret());
     return payload as unknown as Session;
   } catch {
     return null;

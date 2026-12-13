@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { Photo } from "@/components/photo";
 import { cn } from "@/lib/utils";
 
 export function ProductGallery({ images, name }: { images: { url: string; alt: string | null }[]; name: string }) {
@@ -12,10 +12,9 @@ export function ProductGallery({ images, name }: { images: { url: string; alt: s
   return (
     <div>
       <div className="relative aspect-square overflow-hidden rounded-oni border border-oni-line bg-oni-surface">
-        <Image
+        <Photo
           src={list[active].url}
           alt={list[active].alt ?? name}
-          fill
           priority
           unoptimized={isSvg(list[active].url)}
           sizes="(max-width: 768px) 100vw, 50vw"
@@ -34,7 +33,7 @@ export function ProductGallery({ images, name }: { images: { url: string; alt: s
                 i === active ? "border-oni-red" : "border-oni-line"
               )}
             >
-              <Image src={im.url} alt="" fill unoptimized={isSvg(im.url)} sizes="64px" className="object-contain p-1" />
+              <Photo src={im.url} alt="" unoptimized={isSvg(im.url)} sizes="64px" className="object-contain p-1" />
             </button>
           ))}
         </div>

@@ -12,6 +12,9 @@ const TRUST = [
   { icon: CreditCard, t: "Yape · Plin · Transferencia" },
 ];
 
+// Productos y banners se editan desde el admin: la portada los lee en cada visita.
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const [banners, categories, featured, latest, chancaditos] = await Promise.all([
     getBanners(),
