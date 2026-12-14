@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { Photo } from "@/components/photo";
 import { Bell } from "lucide-react";
 import { AddToCart } from "./add-to-cart";
 import { BadgeRow } from "./badges";
@@ -38,10 +38,9 @@ export function ProductCard({ product }: { product: CardProduct }) {
     <article className="group relative flex h-full flex-col overflow-hidden rounded-oni border border-oni-line bg-oni-ink transition-colors hover:border-oni-red/60">
       <Link href={`/producto/${product.slug}`} className="relative block aspect-[3/4] overflow-hidden bg-oni-surface">
         {img ? (
-          <Image
+          <Photo
             src={img}
             alt={product.images[0]?.alt || `${product.name} — ${product.category.name} ONISTORE`}
-            fill
             unoptimized={isSvg}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
             className="object-cover transition-transform duration-500 ease-out group-hover:scale-110"

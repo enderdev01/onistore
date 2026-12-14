@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Plus, Search, ChevronLeft, ChevronRight, FileSpreadsheet, FileJson } from "lucide-react";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { matches } from "@/lib/queries";
 import { ProductsManager } from "@/components/admin/products-manager";
 
 export const dynamic = "force-dynamic";
@@ -18,12 +19,7 @@ export default async function AdminProductos({ searchParams }: { searchParams: P
   if (q) {
     const tokens = q.split(/\s+/).filter(Boolean);
     where.AND = tokens.map((t) => ({
-      OR: [
-        { name: { contains: t } },
-        { anime: { contains: t } },
-        { sku: { contains: t } },
-        { brand: { contains: t } },
-      ],
+      OR: matches(["name", "anime", "sku", "brand"], t),
     }));
   }
 

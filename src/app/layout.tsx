@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
-import { Bebas_Neue, DM_Sans, Noto_Serif_JP } from "next/font/google";
+import { Bebas_Neue, DM_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
 import { WHATSAPP } from "@/lib/whatsapp";
 
 const bebas = Bebas_Neue({ variable: "--font-bebas", weight: "400", subsets: ["latin"], display: "swap" });
 const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"], display: "swap" });
-const notoJp = Noto_Serif_JP({ variable: "--font-noto-jp", weight: ["400", "700"], preload: false, display: "swap" });
+// Noto Serif JP solo con los caracteres de los textos `font-jp` (アウトレット 鬼 本物の魂):
+// la familia completa añadía 450 KB de CSS a cada página. Para otros textos hay que
+// volver a generar el archivo: fonts.googleapis.com/css2?family=Noto+Serif+JP&text=...
+const notoJp = localFont({ src: "../fonts/noto-serif-jp-subset.woff2", variable: "--font-noto-jp", weight: "400", preload: false, display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

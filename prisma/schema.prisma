@@ -1,16 +1,22 @@
 // ONISTORE — esquema de base de datos
-// Producción: Supabase/Postgres. Usa DATABASE_URL para runtime y DIRECT_URL
-// para operaciones Prisma como db push/seed contra la conexión directa.
+// Cloudflare D1 (SQLite). Los cambios de esquema van como SQL en migrations/:
+// ver README, "Base de datos".
 
+// Cliente de la app: corre en Workers.
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["relationJoins"]
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "workerd"
+}
+
+// Cliente de los scripts (seed, importador): corre en Node.
+generator scripts {
+  provider = "prisma-client-js"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "sqlite"
+  url      = "file:./unused.db" // la conexión real la da el adaptador (src/lib/prisma.ts, prisma/client.ts)
 }
 
 // ----------------------------- Catálogo -----------------------------
