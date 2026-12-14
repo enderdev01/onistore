@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => ({
     name: "onistore",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-13",
+    domains: ["www.onistore.store"],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
